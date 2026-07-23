@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Tour - VR Campus Tour</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marzipano@0.10.2/dist/marzipano.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <div class="tour-page">
+    <div id="pano"></div>
+    <div id="vrContainer"></div>
+
+    <div class="vr-crosshair vr-crosshair-left"></div>
+    <div class="vr-crosshair vr-crosshair-right"></div>
+
+    <div class="gaze-progress gaze-progress-left" id="gazeProgressLeft">
+      <svg width="48" height="48" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="18" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="3"/>
+        <circle class="gaze-progress-ring" cx="24" cy="24" r="18" fill="none" stroke="#0ea5e9" stroke-width="3"
+          stroke-dasharray="113.1" stroke-dashoffset="113.1" stroke-linecap="round"
+          transform="rotate(-90 24 24)"/>
+      </svg>
+    </div>
+    <div class="gaze-progress gaze-progress-right" id="gazeProgressRight">
+      <svg width="48" height="48" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="18" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="3"/>
+        <circle class="gaze-progress-ring" cx="24" cy="24" r="18" fill="none" stroke="#0ea5e9" stroke-width="3"
+          stroke-dasharray="113.1" stroke-dashoffset="113.1" stroke-linecap="round"
+          transform="rotate(-90 24 24)"/>
+      </svg>
+    </div>
+
+    <div class="tour-overlay">
+      <div class="tour-title" id="locationName">Loading...</div>
+      <div class="tour-controls">
+        <button class="tour-btn" id="btnHome" title="Home">🏠 Home</button>
+        <button class="tour-btn" id="btnVR" title="Toggle VR">🥽 VR</button>
+        <button class="tour-btn" id="btnSettings" title="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <div class="info-panel" id="infoPanel">
+      <button class="close-btn" id="closeInfo">&times;</button>
+      <h3 id="infoTitle"></h3>
+      <img id="infoImage" src="" alt="" style="display:none;">
+      <p id="infoDescription"></p>
+      <audio id="infoAudio" controls style="display:none; width:100%;"></audio>
+    </div>
+
+    <div class="loading-overlay" id="loading">
+      <span>Loading campus tour...</span>
+    </div>
+  </div>
+
+  <script src="/js/settings-store.js"></script>
+  <script src="/js/vr-renderer.js"></script>
+  <script src="/js/tour.js"></script>
+</body>
+</html>

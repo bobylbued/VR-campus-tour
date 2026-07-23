@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - VR Campus Tour</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <h2>VR Campus Tour</h2>
+      <ul class="admin-nav">
+        <li><button class="active" data-section="panoramas">📷 Panoramas</button></li>
+        <li><button data-section="links">🧭 Navigation Links</button></li>
+        <li><button data-section="hotspots">ℹ️ Hotspots</button></li>
+        <li><a href="/" style="padding:0.75rem 1rem;display:block;color:var(--text-muted);">← View Site</a></li>
+        <li><button id="btnLogout" style="color:var(--danger);">Logout</button></li>
+      </ul>
+    </aside>
+
+    <main class="admin-main">
+      <div id="alertBox"></div>
+
+      <!-- Panoramas Section -->
+      <section class="admin-section active" id="section-panoramas">
+        <div class="admin-header">
+          <h1>Manage Panoramas</h1>
+        </div>
+
+        <div class="card">
+          <h3>Upload New Panorama</h3>
+          <form id="uploadPanoramaForm" enctype="multipart/form-data">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="panoName">Location Name</label>
+                <input type="text" id="panoName" required placeholder="e.g. Main Entrance">
+              </div>
+              <div class="form-group">
+                <label for="panoImage">360° Image (JPG/PNG)</label>
+                <input type="file" id="panoImage" accept=".jpg,.jpeg,.png,.webp" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="panoDescription">Description</label>
+              <textarea id="panoDescription" placeholder="Brief description of this location"></textarea>
+            </div>
+            <div class="form-group">
+              <div class="checkbox-row">
+                <input type="checkbox" id="panoIsStart">
+                <label for="panoIsStart">Set as tour starting point</label>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Upload Panorama</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Existing Panoramas</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Preview</th>
+                  <th>Name</th>
+                  <th>Start</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="panoramaTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Navigation Links Section -->
+      <section class="admin-section" id="section-links">
+        <div class="admin-header">
+          <h1>Navigation Links</h1>
+        </div>
+
+        <div class="card">
+          <h3>Visual Navigation Editor</h3>
+          <p style="color: var(--text-muted); margin-bottom: 1rem;">
+            Place and edit navigation arrows visually on the 360° panorama. Click to place arrows, drag to reposition, and select destinations from a dropdown — no manual coordinates needed.
+          </p>
+          <a href="/admin/navigation-editor.html" class="btn btn-primary">Open Navigation Editor</a>
+        </div>
+
+        <div class="card">
+          <h3>Existing Links</h3>
+          <div class="form-group">
+            <label for="filterLinksBy">Filter by location</label>
+            <select id="filterLinksBy"></select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>From</th>
+                  <th>To</th>
+                  <th>Label</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="linksTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hotspots Section -->
+      <section class="admin-section" id="section-hotspots">
+        <div class="admin-header">
+          <h1>Information Hotspots</h1>
+        </div>
+
+        <div class="card">
+          <h3>Add Hotspot</h3>
+          <form id="addHotspotForm" enctype="multipart/form-data">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="hotspotPanorama">Location</label>
+                <select id="hotspotPanorama" required></select>
+              </div>
+              <div class="form-group">
+                <label for="hotspotTitle">Title</label>
+                <input type="text" id="hotspotTitle" required placeholder="e.g. Library">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="hotspotDescription">Description</label>
+              <textarea id="hotspotDescription" placeholder="Information about this facility"></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="hotspotYaw">Yaw (degrees)</label>
+                <input type="number" id="hotspotYaw" value="0" step="1">
+              </div>
+              <div class="form-group">
+                <label for="hotspotPitch">Pitch (degrees)</label>
+                <input type="number" id="hotspotPitch" value="0" step="1">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="hotspotImage">Image (optional)</label>
+                <input type="file" id="hotspotImage" accept=".jpg,.jpeg,.png,.webp">
+              </div>
+              <div class="form-group">
+                <label for="hotspotAudio">Audio narration (optional)</label>
+                <input type="file" id="hotspotAudio" accept=".mp3,.wav,.ogg">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Hotspot</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Existing Hotspots</h3>
+          <div class="form-group">
+            <label for="filterHotspotsBy">Filter by location</label>
+            <select id="filterHotspotsBy"></select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Location</th>
+                  <th>Title</th>
+                  <th>Yaw</th>
+                  <th>Pitch</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="hotspotsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

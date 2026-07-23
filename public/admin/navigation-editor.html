@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navigation Editor - VR Campus Tour</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/navigation-editor.css">
+  <script src="https://cdn.jsdelivr.net/npm/marzipano@0.10.2/dist/marzipano.min.js"></script>
+</head>
+<body>
+  <div class="nav-editor-layout">
+    <header class="nav-editor-header">
+      <div class="nav-editor-header-left">
+        <a href="/admin/index.html" class="btn btn-secondary btn-sm">← Back to Admin</a>
+        <h1>Navigation Editor</h1>
+      </div>
+      <div class="nav-editor-header-right">
+        <label for="editorPanoramaSelect">Location:</label>
+        <select id="editorPanoramaSelect"></select>
+        <button class="btn btn-primary" id="btnEditMode">Edit Navigation</button>
+      </div>
+    </header>
+
+    <div class="nav-editor-main">
+      <div class="nav-editor-viewport" id="editorViewport">
+        <div id="editorPano"></div>
+        <div class="editor-hint" id="editorHint">
+          Click "Edit Navigation" then click anywhere on the panorama to place an arrow.
+        </div>
+        <div class="editor-mode-badge" id="editModeBadge">EDIT MODE</div>
+      </div>
+
+      <aside class="nav-editor-panel" id="linkPanel">
+        <div class="panel-header">
+          <h3 id="panelTitle">Navigation Arrow</h3>
+          <button class="panel-close" id="panelClose">&times;</button>
+        </div>
+        <div class="panel-body">
+          <div class="form-group">
+            <label for="panelDestination">Destination Panorama</label>
+            <select id="panelDestination" required></select>
+          </div>
+          <div class="form-group">
+            <label for="panelLabel">Arrow Label</label>
+            <input type="text" id="panelLabel" value="Go" placeholder="Go">
+          </div>
+          <div class="panel-actions">
+            <button class="btn btn-primary" id="panelSave">Save</button>
+            <button class="btn btn-danger" id="panelDelete">Delete Arrow</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="loading-overlay" id="editorLoading">
+      <span>Loading panorama...</span>
+    </div>
+  </div>
+
+  <script src="/js/navigation-editor.js"></script>
+</body>
+</html>
