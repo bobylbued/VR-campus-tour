@@ -125,8 +125,15 @@ const VRRenderer = (function () {
     gazeTargets.push({ id, type, yaw, pitch, data, mesh, radius });
   }
 
-  function addUIGazeTarget(id, element, type, data) {
-    gazeTargets.push({ id, type, element, data, isUI: true });
+  function addUIGazeTarget(id, element, type, data, options = {}) {
+    gazeTargets.push({
+      id,
+      type,
+      element,
+      data,
+      isUI: true,
+      gazeZone: options.gazeZone || 'center',
+    });
   }
 
   function clearUIGazeTargets() {
@@ -206,32 +213,61 @@ const VRRenderer = (function () {
     return dir;
   }
 
+  function isLookingAtBottomZone() {
+    // In landscape VR headset use, tilting head down increases beta toward ~120–160°
+    return orientBeta > 55 && orientBeta < 145;
+  }
+
+  function getGazeCheckPoints() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return [
+      { id: 'left-eye', x: w * 0.25, y: h * 0.5 },
+      { id: 'right-eye', x: w * 0.75, y: h * 0.5 },
+      { id: 'bottom-center', x: w * 0.5, y: h * 0.88 },
+    ];
+  }
+
   function getGazeHit() {
-    const dir = getCameraDirection();
-    const cameraPos = new THREE.Vector3();
-    camera.getWorldPosition(cameraPos);
+    const checkPoints = getGazeCheckPoints();
 
     let closest = null;
-    let closestAngle = Infinity;
+    let closestScore = Infinity;
+    let activePoint = null;
 
     gazeTargets.forEach(target => {
       if (target.isUI) {
         const rect = target.element.getBoundingClientRect();
-        const eyeCenters = [
-          { x: window.innerWidth * 0.25, y: window.innerHeight * 0.5 },
-          { x: window.innerWidth * 0.75, y: window.innerHeight * 0.5 },
-        ];
 
-        for (const center of eyeCenters) {
-          if (center.x >= rect.left && center.x <= rect.right &&
-              center.y >= rect.top && center.y <= rect.bottom) {
+        if (target.gazeZone === 'bottom') {
+          if (isLookingAtBottomZone()) {
+            const point = checkPoints.find(p => p.id === 'bottom-center');
             const dist = Math.hypot(
-              center.x - (rect.left + rect.width / 2),
-              center.y - (rect.top + rect.height / 2)
+              point.x - (rect.left + rect.width / 2),
+              point.y - (rect.top + rect.height / 2)
             );
-            if (dist < closestAngle) {
-              closestAngle = dist;
+            if (dist < closestScore) {
+              closestScore = dist;
               closest = target;
+              activePoint = point;
+            }
+          }
+          return;
+        }
+
+        const points = checkPoints.filter(p => p.id !== 'bottom-center');
+
+        for (const point of points) {
+          if (point.x >= rect.left && point.x <= rect.right &&
+              point.y >= rect.top && point.y <= rect.bottom) {
+            const dist = Math.hypot(
+              point.x - (rect.left + rect.width / 2),
+              point.y - (rect.top + rect.height / 2)
+            );
+            if (dist < closestScore) {
+              closestScore = dist;
+              closest = target;
+              activePoint = point;
             }
             break;
           }
@@ -239,15 +275,20 @@ const VRRenderer = (function () {
         return;
       }
 
+      const dir = getCameraDirection();
       const targetDir = target.mesh.position.clone().normalize();
       const angle = dir.angleTo(targetDir);
       const threshold = target.radius * 1.5;
-      if (angle < threshold && angle < closestAngle) {
-        closestAngle = angle;
+      if (angle < threshold && angle < closestScore) {
+        closestScore = angle;
         closest = target;
+        activePoint = checkPoints.find(p => p.id === 'left-eye');
       }
     });
 
+    if (closest) {
+      closest._activeGazePoint = activePoint;
+    }
     return closest;
   }
 
@@ -270,22 +311,22 @@ const VRRenderer = (function () {
       const elapsed = Date.now() - gazeState.startTime;
       gazeState.progress = Math.min(elapsed / dwellTimeMs, 1);
       if (onGazeProgress) {
-        onGazeProgress(gazeState.progress, hit);
+        onGazeProgress(gazeState.progress, hit, hit._activeGazePoint);
       }
       if (gazeState.progress >= 1) {
         if (onGazeActivate) {
           onGazeActivate(hit);
         }
         gazeState = { target: null, startTime: 0, progress: 0 };
-        if (onGazeProgress) onGazeProgress(0, null);
+        if (onGazeProgress) onGazeProgress(0, null, null);
       }
     } else if (hit) {
       gazeState = { target: hit, startTime: Date.now(), progress: 0 };
-      if (onGazeProgress) onGazeProgress(0, hit);
+      if (onGazeProgress) onGazeProgress(0, hit, hit._activeGazePoint);
     } else {
       if (gazeState.target) {
         gazeState = { target: null, startTime: 0, progress: 0 };
-        if (onGazeProgress) onGazeProgress(0, null);
+        if (onGazeProgress) onGazeProgress(0, null, null);
       }
     }
   }
@@ -352,5 +393,6 @@ const VRRenderer = (function () {
     isActive,
     destroy,
     getGazeHit,
+    onResize,
   };
 })();

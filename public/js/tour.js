@@ -9,6 +9,7 @@
   let autoRotateTimer = null;
   let vrActive = false;
   let marzipanoVisible = true;
+  let vrEntering = false;
 
   const loading = document.getElementById('loading');
   const locationName = document.getElementById('locationName');
@@ -17,6 +18,8 @@
   const vrContainer = document.getElementById('vrContainer');
   const gazeProgressLeft = document.getElementById('gazeProgressLeft');
   const gazeProgressRight = document.getElementById('gazeProgressRight');
+  const btnExitVR = document.getElementById('btnExitVR');
+  const exitGazeProgress = document.querySelector('.vr-exit-gaze-progress');
   const tourOverlay = document.querySelector('.tour-overlay');
 
   document.getElementById('btnHome').addEventListener('click', () => {
@@ -31,12 +34,16 @@
 
   document.getElementById('closeInfo').addEventListener('click', closeInfoPanel);
   document.getElementById('btnVR').addEventListener('click', toggleVR);
+  btnExitVR.addEventListener('click', () => disableVR());
 
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && vrActive) {
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+  function onFullscreenChange() {
+    if (!VRSession.isFullscreen() && vrActive && !vrEntering) {
       disableVR();
     }
-  });
+  }
 
   function initViewer() {
     viewer = new Marzipano.Viewer(panoElement, {
@@ -47,27 +54,44 @@
     VRRenderer.setDwellTime(settings.dwellTime || 2);
     VRRenderer.setGazeCallback(handleGazeActivate);
     VRRenderer.setGazeProgressCallback(updateGazeProgressUI);
-
-    if (vrMode) {
-      enableVR();
-    }
   }
 
-  function updateGazeProgressUI(progress, target) {
+  function updateGazeProgressUI(progress, target, gazePoint) {
     if (!vrActive) return;
 
-    const circumference = 2 * Math.PI * 18;
-    const offset = circumference * (1 - progress);
-    const rings = document.querySelectorAll('.gaze-progress-ring');
+    const centerCircumference = 2 * Math.PI * 18;
+    const centerOffset = centerCircumference * (1 - progress);
+    const centerRings = document.querySelectorAll('.gaze-progress-ring');
+    const exitCircumference = 2 * Math.PI * 22;
+    const exitOffset = exitCircumference * (1 - progress);
 
-    if (progress > 0 && target) {
+    const isExitTarget = target && target.id === 'btnExitVR';
+    const isBottomGaze = gazePoint && gazePoint.id === 'bottom-center';
+
+    if (progress > 0 && target && (isExitTarget || isBottomGaze)) {
+      gazeProgressLeft.classList.remove('active');
+      gazeProgressRight.classList.remove('active');
+      centerRings.forEach(ring => { ring.style.strokeDashoffset = centerCircumference; });
+      btnExitVR.classList.add('gaze-active');
+      if (exitGazeProgress) {
+        exitGazeProgress.style.strokeDashoffset = exitOffset;
+      }
+    } else if (progress > 0 && target) {
+      btnExitVR.classList.remove('gaze-active');
+      if (exitGazeProgress) {
+        exitGazeProgress.style.strokeDashoffset = exitCircumference;
+      }
       gazeProgressLeft.classList.add('active');
       gazeProgressRight.classList.add('active');
-      rings.forEach(ring => { ring.style.strokeDashoffset = offset; });
+      centerRings.forEach(ring => { ring.style.strokeDashoffset = centerOffset; });
     } else {
       gazeProgressLeft.classList.remove('active');
       gazeProgressRight.classList.remove('active');
-      rings.forEach(ring => { ring.style.strokeDashoffset = circumference; });
+      btnExitVR.classList.remove('gaze-active');
+      centerRings.forEach(ring => { ring.style.strokeDashoffset = centerCircumference; });
+      if (exitGazeProgress) {
+        exitGazeProgress.style.strokeDashoffset = exitCircumference;
+      }
     }
   }
 
@@ -88,26 +112,15 @@
   function registerVRUIControls() {
     VRRenderer.clearUIGazeTargets();
 
-    const uiElements = [
-      { id: 'btnHome', type: 'ui', data: { action: () => { disableVR(); window.location.href = '/'; } } },
-      { id: 'btnVR', type: 'ui', data: { action: () => toggleVR() } },
-      { id: 'btnSettings', type: 'ui', data: { action: () => { disableVR(); window.location.href = '/settings.html'; } } },
-    ];
+    VRRenderer.addUIGazeTarget('btnExitVR', btnExitVR, 'ui', {
+      action: () => disableVR(),
+    }, { gazeZone: 'bottom' });
 
     if (infoPanel.classList.contains('open')) {
-      uiElements.push({
-        id: 'closeInfo',
-        type: 'ui',
-        data: { action: () => closeInfoPanel() },
+      VRRenderer.addUIGazeTarget('closeInfo', document.getElementById('closeInfo'), 'ui', {
+        action: () => closeInfoPanel(),
       });
     }
-
-    uiElements.forEach(item => {
-      const el = document.getElementById(item.id);
-      if (el) {
-        VRRenderer.addUIGazeTarget(item.id, el, item.type, item.data);
-      }
-    });
   }
 
   async function loadPanorama(id, fromVR = false) {
@@ -253,6 +266,8 @@
   }
 
   async function enableVR() {
+    if (vrActive || vrEntering) return;
+    vrEntering = true;
     stopAutoRotate();
 
     const granted = await VRRenderer.requestOrientationPermission();
@@ -260,10 +275,13 @@
       console.warn('Device orientation permission denied');
     }
 
+    await VRSession.begin();
+
     vrActive = true;
     marzipanoVisible = false;
     panoElement.style.display = 'none';
     document.body.classList.add('vr-mode');
+    btnExitVR.classList.add('visible');
     document.getElementById('btnVR').classList.add('active');
     document.getElementById('btnVR').textContent = '🥽 Exit VR';
 
@@ -283,18 +301,31 @@
     VRRenderer.enter();
     registerVRUIControls();
 
-    const el = document.documentElement;
-    if (el.requestFullscreen) {
-      el.requestFullscreen().catch(() => {});
+    window.addEventListener('orientationchange', onVROrientationChange);
+
+    vrEntering = false;
+  }
+
+  function onVROrientationChange() {
+    if (!vrActive) return;
+    VRSession.updatePortraitBlocker();
+    if (!VRSession.isPortrait()) {
+      VRSession.lockLandscape();
+      VRRenderer.onResize?.();
     }
   }
 
-  function disableVR() {
+  async function disableVR() {
+    if (!vrActive && !vrEntering) return;
+
     vrActive = false;
+    vrEntering = false;
     marzipanoVisible = true;
+
     VRRenderer.exit();
     panoElement.style.display = 'block';
     document.body.classList.remove('vr-mode');
+    btnExitVR.classList.remove('visible', 'gaze-active');
     document.getElementById('btnVR').classList.remove('active');
     document.getElementById('btnVR').textContent = '🥽 VR';
     gazeProgressLeft.classList.remove('active');
@@ -302,17 +333,16 @@
 
     document.removeEventListener('touchstart', preventTouchInVR);
     document.removeEventListener('touchmove', preventTouchInVR);
+    window.removeEventListener('orientationchange', onVROrientationChange);
 
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
+    await VRSession.end();
 
     if (scene) {
       viewer.destroyScene(scene);
       scene = null;
     }
     if (currentPanorama) {
-      loadPanorama(currentPanorama.id);
+      await loadPanorama(currentPanorama.id);
     }
   }
 
